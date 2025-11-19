@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cropspray Job Card</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card-bg: #ffffff;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --border: #e2e8f0;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --danger: #ef4444;
+      --radius-lg: 18px;
+      --radius-md: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: 0 auto 32px;
+    }
+
+    h1 {
+      font-size: 1.7rem;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .tabs {
+      display: flex;
+      background: #e5ebf5;
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      cursor: default;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .tab.active {
+      background: #ffffff;
+      color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.3);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      margin: 0 0 12px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      outline: none;
+      background: #f9fafb;
+      transition: border 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+      background: #ffffff;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Loads table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th,
+    td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      transition: background 0.15s, transform 0.05s, box-shadow 0.15s;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+
+    .btn-full {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    /* Map */
+    #mapCardHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    #map {
+      width: 100%;
+      height: 400px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    /* Fix for blocky tiles / weird scaling */
+    .leaflet-container .leaflet-tile,
+    .leaflet-container img.leaflet-tile {
+      width: 256px !important;
+      height: 256px !important;
+      max-width: none !important;
+    }
+
+    .map-help {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    @media (max-width: 640px) {
+      .card {
+        padding: 12px;
+      }
+      #map {
+        height: 320px;
+      }
+      .toolbar {
+        justify-content: stretch;
+      }
+      .toolbar .btn {
+        flex: 1;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>CROPSPRAY JOB CARD</h1>
+    <div class="subtitle">SCROPRSPRAY</div>
+
+    <div class="tabs">
+      <button class="tab active">
+        <span>📋</span> <span>Job Card</span>
+      </button>
+      <button class="tab">
+        <span>🗺️</span> <span>Satellite Map</span>
+      </button>
+    </div>
+
+    <!-- MAP CARD -->
+    <div class="card">
+      <div id="mapCardHeader">
+        <h2 class="section-title">Field Map</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="drawPolygonBtn" class="btn btn-secondary btn-sm">
+            ✏️ Draw Polygon
+          </button>
+          <button id="clearPolygonBtn" class="btn btn-ghost btn-sm">
+            Clear Polygon
+          </button>
+        </div>
+      </div>
+      <div id="map"></div>
+      <div class="map-help">
+        Left click to add points while <b>Draw Polygon</b> is active.  
+        Right click (or long-press on touch devices with context menu) to
+        delete the nearest point to where you clicked.
+      </div>
+    </div>
+
+    <!-- FORM -->
+    <form id="jobForm">
+      <!-- Job Details -->
+      <div class="card">
+        <h2 class="section-title">Job Details</h2>
+        <div class="grid">
+          <div>
+            <label for="date">Date</label>
+            <input id="date" name="date" type="date" />
+            <div class="hint">Format: yyyy-mm-dd</div>
+          </div>
+          <div>
+            <label for="cropType">Crop Type</label>
+            <input id="cropType" name="cropType" type="text" />
+          </div>
+          <div>
+            <label for="clientName">Client Name</label>
+            <input id="clientName" name="clientName" type="text" />
+          </div>
+          <div>
+            <label for="pestType">Pest Type</label>
+            <input id="pestType" name="pestType" type="text" />
+          </div>
+          <div>
+            <label for="clientContact">Client Contact</label>
+            <input id="clientContact" name="clientContact" type="text" />
+          </div>
+          <div>
+            <label for="pilot">Pilot</label>
+            <input id="pilot" name="pilot" type="text" />
+          </div>
+          <div>
+            <label for="aircraft">Aircraft</label>
+            <input id="aircraft" name="aircraft" type="text" />
+          </div>
+          <div>
+            <label for="clientAddress">Client Address</label>
+            <input id="clientAddress" name="clientAddress" type="text" />
+          </div>
+          <div>
+            <label for="areaAffected">Area Affected (Ha)</label>
+            <input
+              id="areaAffected"
+              name="areaAffected"
+              type="number"
+              step="0.01"
+              min="0"
+            />
+          </div>
+          <div>
+            <label for="strip">Strip</label>
+            <input id="strip" name="strip" type="text" />
+          </div>
+          <div>
+            <label for="mapSupplied">Map Supplied</label>
+            <select id="mapSupplied" name="mapSupplied">
+              <option value="">Select</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="digital">Digital Only</option>
+            </select>
+          </div>
+          <div>
+            <label for="loads">Loads (#)</label>
+            <input
+              id="loads"
+              name="loads"
+              type="number"
+              step="1"
+              min="0"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Loads / Chemicals -->
+      <div class="card">
+        <h2 class="section-title">Loads &amp; Chemicals</h2>
+        <table id="loadsTable">
+          <thead>
+            <tr>
+              <th style="width:40px;">#</th>
+              <th>Chemical</th>
+              <th>Dosage</th>
+              <th style="width:80px;">Remove</th>
+            </tr>
+          </thead>
+          <tbody id="loadsBody">
+            <!-- Rows added by JS -->
+          </tbody>
+        </table>
+        <div style="margin-top:8px;">
+          <button type="button" id="addRowBtn" class="btn btn-secondary btn-sm">
+            ＋ Add Row
+          </button>
+        </div>
+      </div>
+
+      <!-- Advisory Information -->
+      <div class="card">
+        <h2 class="section-title">Advisory Information</h2>
+        <div class="grid">
+          <div>
+            <label for="infestationLevel">Infestation level</label>
+            <input id="infestationLevel" name="infestationLevel" type="text" />
+          </div>
+          <div>
+            <label for="withholdingPeriod">Withholding period</label>
+            <input
+              id="withholdingPeriod"
+              name="withholdingPeriod"
+              type="text"
+            />
+          </div>
+          <div>
+            <label for="safeReEntry">Safe re-entry time</label>
+            <input id="safeReEntry" name="safeReEntry" type="text" />
+          </div>
+          <div>
+            <label for="notification">Notification</label>
+            <input id="notification" name="notification" type="text" />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label for="additionalPrecautions">Additional precautions</label>
+          <textarea
+            id="additionalPrecautions"
+            name="additionalPrecautions"
+          ></textarea>
+        </div>
+        <div style="margin-top:12px;">
+          <label for="comments">Comments</label>
+          <textarea id="comments" name="comments"></textarea>
+        </div>
+      </div>
+
+      <!-- Client / Advisor -->
+      <div class="card">
+        <h2 class="section-title">Client / Advisor Details</h2>
+        <div class="grid">
+          <div>
+            <label for="advisorCompany">Client/Advisor Company</label>
+            <input id="advisorCompany" name="advisorCompany" type="text" />
+          </div>
+          <div>
+            <label for="advisorName">Client/Advisor Name</label>
+            <input id="advisorName" name="advisorName" type="text" />
+          </div>
+          <div>
+            <label for="signature">Signature</label>
+            <input id="signature" name="signature" type="text" />
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button type="button" id="clearFormBtn" class="btn btn-secondary">
+            Clear Form
+          </button>
+          <button type="button" id="saveBtn" class="btn">
+            💾 Save to Downloads
+          </button>
+        </div>
+        <div class="hint" style="margin-top:6px;">
+          Data is saved as a text file (.txt) containing all captured details.
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    /***************
+     * MAP + POLYGON
+     ***************/
+    let map = L.map("map").setView([-28.5, 24], 5); // South Africa-ish
+
+    L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        attribution:
+          "Satellite imagery © Esri, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, &amp; the GIS User Community",
+        maxZoom: 19
+      }
+    ).addTo(map);
+
+    let isDrawing = false;
+    let polygonPoints = [];
+    let polygonLayer = null;
+
+    const drawBtn = document.getElementById("drawPolygonBtn");
+    const clearPolygonBtn = document.getElementById("clearPolygonBtn");
+
+    function updatePolygon() {
+      if (polygonLayer) {
+        map.removeLayer(polygonLayer);
+        polygonLayer = null;
+      }
+      if (polygonPoints.length >= 2) {
+        polygonLayer = L.polygon(polygonPoints, {
+          color: "#2563eb",
+          weight: 2,
+          fillOpacity: 0.2
+        }).addTo(map);
+      }
+    }
+
+    drawBtn.addEventListener("click", () => {
+      isDrawing = !isDrawing;
+      if (isDrawing) {
+        drawBtn.classList.remove("btn-secondary");
+        drawBtn.classList.add("btn");
+        drawBtn.textContent = "✅ Drawing (click map)";
+      } else {
+        drawBtn.classList.remove("btn");
+        drawBtn.classList.add("btn-secondary");
+        drawBtn.textContent = "✏️ Draw Polygon";
+      }
+    });
+
+    clearPolygonBtn.addEventListener("click", () => {
+      polygonPoints = [];
+      if (polygonLayer) {
+        map.removeLayer(polygonLayer);
+        polygonLayer = null;
+      }
+    });
+
+    map.on("click", (e) => {
+      if (!isDrawing) return;
+      polygonPoints.push(e.latlng);
+      updatePolygon();
+    });
+
+    // Right click = delete nearest point while drawing
+    map.on("contextmenu", (e) => {
+      if (!isDrawing || polygonPoints.length === 0) return;
+      e.originalEvent.preventDefault();
+
+      let nearestIndex = -1;
+      let nearestDistance = Infinity;
+      polygonPoints.forEach((pt, idx) => {
+        const d = e.latlng.distanceTo(pt);
+        if (d < nearestDistance) {
+          nearestDistance = d;
+          nearestIndex = idx;
+        }
+      });
+
+      if (nearestIndex >= 0) {
+        polygonPoints.splice(nearestIndex, 1);
+        updatePolygon();
+      }
+    });
+
+    /*********************
+     * LOADS TABLE LOGIC
+     *********************/
+    const loadsBody = document.getElementById("loadsBody");
+    const addRowBtn = document.getElementById("addRowBtn");
+
+    function createRow(index) {
+      const tr = document.createElement("tr");
+
+      const numTd = document.createElement("td");
+      numTd.textContent = index + 1;
+      tr.appendChild(numTd);
+
+      const chemTd = document.createElement("td");
+      const chemInput = document.createElement("input");
+      chemInput.type = "text";
+      chemInput.name = `chemical_${index + 1}`;
+      chemTd.appendChild(chemInput);
+      tr.appendChild(chemTd);
+
+      const doseTd = document.createElement("td");
+      const doseInput = document.createElement("input");
+      doseInput.type = "text";
+      doseInput.name = `dosage_${index + 1}`;
+      doseTd.appendChild(doseInput);
+      tr.appendChild(doseTd);
+
+      const removeTd = document.createElement("td");
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "btn btn-danger btn-sm";
+      removeBtn.textContent = "X";
+      removeBtn.addEventListener("click", () => {
+        loadsBody.removeChild(tr);
+        renumberRows();
+      });
+      removeTd.appendChild(removeBtn);
+      tr.appendChild(removeTd);
+
+      return tr;
+    }
+
+    function renumberRows() {
+      Array.from(loadsBody.children).forEach((row, index) => {
+        row.children[0].textContent = index + 1;
+      });
+    }
+
+    function addRow() {
+      const index = loadsBody.children.length;
+      const row = createRow(index);
+      loadsBody.appendChild(row);
+    }
+
+    addRowBtn.addEventListener("click", addRow);
+
+    // Start with one blank row
+    addRow();
+
+    /*********************
+     * FORM UTILITIES
+     *********************/
+    const jobForm = document.getElementById("jobForm");
+    const clearFormBtn = document.getElementById("clearFormBtn");
+    const saveBtn = document.getElementById("saveBtn");
+
+    clearFormBtn.addEventListener("click", () => {
+      jobForm.reset();
+
+      // Reset loads rows to one empty row
+      loadsBody.innerHTML = "";
+      addRow();
+
+      // Clear polygon
+      polygonPoints = [];
+      if (polygonLayer) {
+        map.removeLayer(polygonLayer);
+        polygonLayer = null;
+      }
+    });
+
+    function collectFormData() {
+      const data = {};
+      const formData = new FormData(jobForm);
+      for (const [key, value] of formData.entries()) {
+        data[key] = value;
+      }
+
+      // Loads table
+      const loads = [];
+      Array.from(loadsBody.children).forEach((row, index) => {
+        const chem = row.querySelector(`input[name^="chemical_"]`).value;
+        const dose = row.querySelector(`input[name^="dosage_"]`).value;
+        if (chem || dose) {
+          loads.push({
+            number: index + 1,
+            chemical: chem,
+            dosage: dose
+          });
+        }
+      });
+
+      // Polygon coordinates
+      const polygonCoords = polygonPoints.map((pt) => ({
+        lat: pt.lat,
+        lng: pt.lng
+      }));
+
+      return { data, loads, polygonCoords };
+    }
+
+    function dataToText(payload) {
+      const { data, loads, polygonCoords } = payload;
+      let lines = [];
+
+      lines.push("CROPSPRAY JOB CARD");
+      lines.push("SCROPRSPRAY");
+      lines.push("==================================");
+      lines.push("");
+
+      lines.push("[Job Details]");
+      lines.push(`Date: ${data.date || ""}`);
+      lines.push(`Crop Type: ${data.cropType || ""}`);
+      lines.push(`Client Name: ${data.clientName || ""}`);
+      lines.push(`Pest Type: ${data.pestType || ""}`);
+      lines.push(`Client Contact: ${data.clientContact || ""}`);
+      lines.push(`Pilot: ${data.pilot || ""}`);
+      lines.push(`Aircraft: ${data.aircraft || ""}`);
+      lines.push(`Client Address: ${data.clientAddress || ""}`);
+      lines.push(`Area Affected (Ha): ${data.areaAffected || ""}`);
+      lines.push(`Strip: ${data.strip || ""}`);
+      lines.push(`Map Supplied: ${data.mapSupplied || ""}`);
+      lines.push(`Loads (#): ${data.loads || ""}`);
+      lines.push("");
+
+      lines.push("[Loads & Chemicals]");
+      if (loads.length === 0) {
+        lines.push("  (none)");
+      } else {
+        loads.forEach((l) => {
+          lines.push(
+            `  ${l.number}. Chemical: ${l.chemical || ""} | Dosage: ${
+              l.dosage || ""
+            }`
+          );
+        });
+      }
+      lines.push("");
+
+      lines.push("[Advisory Information]");
+      lines.push(`Infestation level: ${data.infestationLevel || ""}`);
+      lines.push(`Withholding period: ${data.withholdingPeriod || ""}`);
+      lines.push(`Safe re-entry time: ${data.safeReEntry || ""}`);
+      lines.push(`Notification: ${data.notification || ""}`);
+      lines.push(
+        `Additional precautions: ${data.additionalPrecautions || ""}`
+      );
+      lines.push(`Comments: ${data.comments || ""}`);
+      lines.push("");
+
+      lines.push("[Client / Advisor]");
+      lines.push(`Client/Advisor Company: ${data.advisorCompany || ""}`);
+      lines.push(`Client/Advisor Name: ${data.advisorName || ""}`);
+      lines.push(`Signature: ${data.signature || ""}`);
+      lines.push("");
+
+      lines.push("[Polygon Coordinates]");
+      if (polygonCoords.length === 0) {
+        lines.push("  (none)");
+      } else {
+        polygonCoords.forEach((pt, i) => {
+          lines.push(
+            `  ${i + 1}. lat: ${pt.lat.toFixed(6)}, lng: ${pt.lng.toFixed(6)}`
+          );
+        });
+      }
+
+      return lines.join("\n");
+    }
+
+    saveBtn.addEventListener("click", () => {
+      const payload = collectFormData();
+      const text = dataToText(payload);
+
+      const blob = new Blob([text], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+
+      const dateInput = document.getElementById("date").value || "job";
+      const fileName = `cropspray_job_card_${dateInput}.txt`;
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
